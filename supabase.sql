@@ -27,6 +27,15 @@ create table if not exists public.products (
 alter table public.products drop constraint if exists products_discount_price_check;
 alter table public.products add constraint products_discount_price_check check (discount_price is null or (discount_price >= 0 and discount_price < price));
 
+insert into public.categories (slug, name, description, image)
+select 'jewellery', 'Jewellery', description, image
+from public.categories
+where slug = 'jewelry'
+on conflict (slug) do update set name = excluded.name;
+update public.products set category_slug = 'jewellery' where category_slug = 'jewelry';
+delete from public.categories where slug = 'jewelry';
+update public.categories set name = 'Jewellery' where slug = 'jewellery';
+
 create table if not exists public.store_settings (
   id integer primary key default 1,
   store_name text not null default 'Maison & Muse',
