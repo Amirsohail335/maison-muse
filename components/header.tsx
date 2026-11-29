@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Menu, ShoppingBag, X } from "lucide-react";
+import { Menu, Search, ShoppingBag, X } from "lucide-react";
 import type { Category, Viewer } from "@/lib/models";
 
 export function Header({
@@ -56,6 +56,9 @@ export function Header({
           {categories.map((category) => <Link key={category.slug} href={`/category/${category.slug}`} className="text-sm">{category.name}</Link>)}
         </nav>
         <div className="flex items-center gap-4">
+          <Link href="/shop" className="inline-flex" aria-label="Search products">
+            <Search size={20} aria-hidden="true" />
+          </Link>
           {viewer && <Link href={viewer.admin ? "/admin" : "/account"} className="hidden text-sm sm:block">Account</Link>}
           <Link href="/bag" className="relative" aria-label={`Shopping bag with ${count} items`}>
             <ShoppingBag size={22} />

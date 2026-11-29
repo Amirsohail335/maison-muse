@@ -3,6 +3,7 @@ import "./globals.css";
 import { getCatalog, getViewer } from "@/lib/data";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
+import { WhatsAppChat } from "@/components/whatsapp-chat";
 
 export const metadata: Metadata = {
   title: { default: "Maison & Muse", template: "%s | Maison & Muse" },
@@ -23,6 +24,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         />
         <main className="min-h-[70vh]">{children}</main>
         <Footer storeName={settings.store_name} />
+        <WhatsAppChat number={settings.whatsapp_number} />
       </body>
     </html>
   );
