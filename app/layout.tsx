@@ -14,7 +14,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="en">
       <body className="min-h-screen font-sans" suppressHydrationWarning>
-        <Header storeName={settings.store_name} categories={categories} viewer={viewer} />
+        <Header
+          storeName={settings.store_name}
+          categories={categories}
+          viewer={viewer}
+          freeDeliveryThreshold={settings.free_delivery_threshold}
+          codEnabled={settings.cod_enabled}
+        />
         <main className="min-h-[70vh]">{children}</main>
         <Footer storeName={settings.store_name} />
       </body>

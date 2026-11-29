@@ -5,7 +5,19 @@ import { useEffect, useState } from "react";
 import { Menu, ShoppingBag, X } from "lucide-react";
 import type { Category, Viewer } from "@/lib/models";
 
-export function Header({ storeName, categories, viewer }: { storeName: string; categories: Category[]; viewer: Viewer | null }) {
+export function Header({
+  storeName,
+  categories,
+  viewer,
+  freeDeliveryThreshold,
+  codEnabled,
+}: {
+  storeName: string;
+  categories: Category[];
+  viewer: Viewer | null;
+  freeDeliveryThreshold: number;
+  codEnabled: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [count, setCount] = useState(0);
   useEffect(() => {
@@ -23,6 +35,19 @@ export function Header({ storeName, categories, viewer }: { storeName: string; c
   }, []);
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur">
+      <div className="flex min-h-8 flex-wrap items-center justify-center gap-x-2 bg-[#302c29] px-4 py-1.5 text-center text-[10px] font-medium tracking-[0.12em] text-white sm:text-xs">
+        <span>
+          {freeDeliveryThreshold === 0
+            ? "Free Shipping on All Orders"
+            : `Free Shipping on Orders Above ₹${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(freeDeliveryThreshold)}`}
+        </span>
+        {codEnabled && (
+          <>
+            <span aria-hidden="true">•</span>
+            <span>Cash on Delivery Available</span>
+          </>
+        )}
+      </div>
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 lg:px-8">
         <button className="lg:hidden" onClick={() => setOpen(!open)} aria-label="Toggle menu">{open ? <X /> : <Menu />}</button>
         <Link href="/" className="font-serif text-xl tracking-[0.18em] sm:text-2xl">{storeName}</Link>

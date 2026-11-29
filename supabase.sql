@@ -35,7 +35,7 @@ create table if not exists public.store_settings (
   upi_qr_url text not null default '',
   cod_enabled boolean not null default true,
   delivery_charge numeric not null default 79,
-  free_delivery_threshold numeric not null default 2499,
+  free_delivery_threshold numeric not null default 199,
   low_stock_threshold integer not null default 5
 );
 insert into public.store_settings (id) values (1) on conflict (id) do nothing;
