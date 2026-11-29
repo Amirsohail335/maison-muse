@@ -1,0 +1,51 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Menu, ShoppingBag, X } from "lucide-react";
+import type { Category, Viewer } from "@/lib/models";
+
+export function Header({ storeName, categories, viewer }: { storeName: string; categories: Category[]; viewer: Viewer | null }) {
+  const [open, setOpen] = useState(false);
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    const read = () => {
+      try { setCount(JSON.parse(localStorage.getItem("maison-bag") ?? "[]").reduce((n: number, i: { quantity: number }) => n + i.quantity, 0)); }
+      catch { setCount(0); }
+    };
+    read();
+    window.addEventListener("storage", read);
+    window.addEventListener("maison-bag-change", read);
+    return () => {
+      window.removeEventListener("storage", read);
+      window.removeEventListener("maison-bag-change", read);
+    };
+  }, []);
+  return (
+    <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur">
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 lg:px-8">
+        <button className="lg:hidden" onClick={() => setOpen(!open)} aria-label="Toggle menu">{open ? <X /> : <Menu />}</button>
+        <Link href="/" className="font-serif text-xl tracking-[0.18em] sm:text-2xl">{storeName}</Link>
+        <nav className="hidden items-center gap-7 lg:flex">
+          <Link href="/shop" className="text-sm">Shop</Link>
+          {categories.map((category) => <Link key={category.slug} href={`/category/${category.slug}`} className="text-sm">{category.name}</Link>)}
+        </nav>
+        <div className="flex items-center gap-4">
+          {viewer && <Link href={viewer.admin ? "/admin" : "/account"} className="hidden text-sm sm:block">Account</Link>}
+          <Link href="/bag" className="relative" aria-label={`Shopping bag with ${count} items`}>
+            <ShoppingBag size={22} />
+            {count > 0 && <span className="absolute -right-3 -top-3 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs text-white">{count}</span>}
+          </Link>
+        </div>
+      </div>
+      {open && (
+        <nav className="border-t border-border bg-background px-5 py-5 lg:hidden">
+          <Link href="/shop" className="block py-2" onClick={() => setOpen(false)}>Shop all</Link>
+          {categories.map((category) => <Link key={category.slug} href={`/category/${category.slug}`} className="block py-2" onClick={() => setOpen(false)}>{category.name}</Link>)}
+          <Link href="/account" className="block py-2" onClick={() => setOpen(false)}>Account</Link>
+        </nav>
+      )}
+    </header>
+  );
+}
+
