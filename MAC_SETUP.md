@@ -4,7 +4,7 @@ This guide covers running the website on macOS, configuring its Supabase-backed 
 
 ## What this repository can launch today
 
-The project is a **Next.js website**, not an Android application. It contains the customer storefront, bag, checkout, customer account/order pages, and `/admin` website. It does **not** currently contain Android app source, a web app manifest, a service worker, or a Play Store-ready app bundle.
+The project is a **Next.js website**, not an Android application. It contains the customer storefront, bag, checkout, customer account/order pages, and `/admin` website. It includes a PWA manifest, app icons, and a service worker that provides an offline fallback page; it does not include Android app source or a Play Store-ready app bundle. Product browsing, account, and checkout still require an internet connection.
 
 The current checkout supports manually verified UPI payments, WhatsApp confirmation, and cash on delivery. It does not integrate a card/online payment gateway.
 
@@ -219,7 +219,7 @@ After deployment and DNS/HTTPS are working:
 
 ### Important: this project is not currently a Play Store app
 
-The website can be deployed from this repository, but it does not produce an Android APK/AAB. It currently has no PWA manifest, PWA service worker/offline support, Android project, or account-deletion flow. **Do not upload this website's build output to Play Console**; Next.js `.next` output is not an Android app.
+The website can be deployed from this repository and meets the initial PWA setup for testing, but it does not produce an Android APK/AAB. It has no Android project or account-deletion flow. **Do not upload this website's build output to Play Console**; Next.js `.next` output is not an Android app.
 
 Choose one Android approach:
 
@@ -236,8 +236,8 @@ Choose one Android approach:
 This is a distinct Android packaging project and is only suitable after the deployed website is a real PWA. A thin website wrapper may not provide sufficient app functionality or meet Play review; comply with Play's functionality and quality rules.
 
 1. Deploy the production website on a domain you own with valid HTTPS and make it mobile-ready.
-2. Implement a PWA manifest with a stable app name, unique ID, start URL, standalone display, colors, and correctly sized app icons. Add and test the service worker/offline behavior. These PWA files/features are **not currently included**.
-3. Test that the manifest and service worker are publicly reachable from the production domain and that the PWA is installable before packaging.
+2. The repository includes a manifest, app icons, and a service worker with an offline fallback page. Confirm the final branding and icon artwork, and remember that catalog, account, and checkout features require internet access.
+3. Test that the manifest, icons, offline page, and service worker are publicly reachable from the production domain and that the PWA is installable before packaging.
 4. On a Mac, install the Android toolchain required by Bubblewrap (Node.js, Java/JDK, and Android SDK) following the current [Bubblewrap instructions](https://github.com/GoogleChromeLabs/bubblewrap/blob/main/packages/cli/README.md).
 5. Initialize a separate TWA Android project from the deployed manifest URL:
 
