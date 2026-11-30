@@ -15,7 +15,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const [{ settings, categories }, viewer] = await Promise.all([getCatalog(), getViewer()]);
   return (
     <html lang="en">
-      <body className="min-h-screen font-sans" suppressHydrationWarning>
+      <body id="top" className="min-h-screen font-sans" suppressHydrationWarning>
         <Header
           storeName={settings.store_name}
           categories={categories}
@@ -24,7 +24,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           codEnabled={settings.cod_enabled}
         />
         <main className="min-h-[70vh]">{children}</main>
-        <Footer storeName={settings.store_name} />
+        <Footer
+          storeName={settings.store_name}
+          categories={categories}
+          whatsappNumber={settings.whatsapp_number}
+        />
         <WhatsAppChat number={settings.whatsapp_number} />
         <RegisterServiceWorker />
       </body>

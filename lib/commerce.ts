@@ -49,6 +49,11 @@ export function whatsappUrl(order: Order, number: string) {
   return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 }
 
+export function whatsappContactUrl(number: string, message: string) {
+  if (!/^[1-9]\d{7,14}$/.test(number)) return null;
+  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+}
+
 export function statusLabel(status: string) {
   return status.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
