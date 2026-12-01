@@ -47,5 +47,5 @@ export type Category = z.infer<typeof categorySchema>;
 export type Settings = z.infer<typeof settingsSchema>;
 export type Order = z.infer<typeof orderSchema>;
 export type CartItem = { productId: string; quantity: number };
-export type Viewer = { id: string; email: string; admin: boolean; demo?: boolean };
+export type Viewer = { id: string; email: string; name?: string; admin: boolean; demo?: boolean };
 export type ActionResult = { error: string } | { success: true };

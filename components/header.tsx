@@ -20,6 +20,7 @@ export function Header({
 }) {
   const [open, setOpen] = useState(false);
   const [count, setCount] = useState(0);
+  const firstName = viewer?.name?.trim().split(/\s+/)[0];
   useEffect(() => {
     const read = () => {
       try { setCount(JSON.parse(localStorage.getItem("maison-bag") ?? "[]").reduce((n: number, i: { quantity: number }) => n + i.quantity, 0)); }
@@ -59,7 +60,16 @@ export function Header({
           <Link href="/shop" className="inline-flex" aria-label="Search products">
             <Search size={20} aria-hidden="true" />
           </Link>
-          {viewer && <Link href={viewer.admin ? "/admin" : "/account"} className="hidden text-sm sm:block">Account</Link>}
+          {viewer && (
+            <Link
+              href={viewer.admin ? "/admin" : "/account"}
+              aria-label={viewer.name ? `${viewer.name}'s account` : "Account"}
+              className="hidden max-w-28 truncate text-sm sm:block"
+              title={viewer.name ?? "Account"}
+            >
+              {firstName ?? "Account"}
+            </Link>
+          )}
           <Link href="/bag" className="relative" aria-label={`Shopping bag with ${count} items`}>
             <ShoppingBag size={22} />
             {count > 0 && <span className="absolute -right-3 -top-3 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs text-white">{count}</span>}
@@ -70,7 +80,9 @@ export function Header({
         <nav className="border-t border-border bg-background px-5 py-5 lg:hidden">
           <Link href="/shop" className="block py-2" onClick={() => setOpen(false)}>Shop all</Link>
           {categories.map((category) => <Link key={category.slug} href={`/category/${category.slug}`} className="block py-2" onClick={() => setOpen(false)}>{category.name}</Link>)}
-          <Link href="/account" className="block py-2" onClick={() => setOpen(false)}>Account</Link>
+          <Link href="/account" className="block py-2" onClick={() => setOpen(false)}>
+            {firstName ? `Hi, ${firstName}` : "Account"}
+          </Link>
         </nav>
       )}
     </header>

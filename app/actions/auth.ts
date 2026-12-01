@@ -3,11 +3,13 @@
 import { z } from "zod";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { serverClient } from "@/lib/supabase/server";
 import { isDemo } from "@/lib/supabase/config";
 import { safeNext } from "@/lib/validation";
 
 const credentials = z.object({ email: z.string().email().max(254), password: z.string().min(8).max(128) });
+const displayName = z.string().trim().min(2).max(80);
 
 export async function sendPasswordReset(input: unknown): Promise<{ error: string } | { message: string }> {
   const parsed = z.object({ email: z.string().email().max(254) }).safeParse(input);
@@ -34,17 +36,22 @@ export async function updatePassword(input: unknown): Promise<{ error: string } 
   return { success: true };
 }
 
-export async function authenticate(input: { email: string; password: string; signup: boolean; next: string }): Promise<{ error: string } | { message: string } | void> {
+export async function authenticate(input: { email: string; password: string; full_name?: string; signup: boolean; next: string }): Promise<{ error: string } | { message: string } | void> {
   const parsed = credentials.safeParse(input);
   if (!parsed.success) return { error: "Enter a valid email and a password of at least 8 characters." };
   if (isDemo) return { error: "Authentication is not connected. Use the demo preview below, or configure Supabase." };
   const db = await serverClient(true);
   if (input.signup) {
+    const name = displayName.safeParse(input.full_name);
+    if (!name.success) return { error: "Enter your name (2 to 80 characters) to create an account." };
     const site = process.env.NEXT_PUBLIC_SITE_URL;
     if (!site) return { error: "The store owner must configure NEXT_PUBLIC_SITE_URL before account registration." };
     const { data, error } = await db.auth.signUp({
       ...parsed.data,
-      options: { emailRedirectTo: `${new URL(site).origin}/auth/callback?next=${encodeURIComponent(safeNext(input.next))}` },
+      options: {
+        data: { full_name: name.data },
+        emailRedirectTo: `${new URL(site).origin}/auth/callback?next=${encodeURIComponent(safeNext(input.next))}`,
+      },
     });
     if (error) return { error: error.message };
     if (!data.session) return { message: "Check your email to confirm your account, then sign in." };
@@ -53,6 +60,22 @@ export async function authenticate(input: { email: string; password: string; sig
     if (error) return { error: error.message };
   }
   redirect(safeNext(input.next));
+}
+
+export async function updateDisplayName(input: unknown): Promise<{ error: string } | { success: true }> {
+  const parsed = z.object({ full_name: displayName }).safeParse(input);
+  if (!parsed.success) return { error: "Enter a name between 2 and 80 characters." };
+  if (isDemo) return { error: "Demo account names cannot be changed." };
+
+  const db = await serverClient(true);
+  const { data: { user }, error: authError } = await db.auth.getUser();
+  if (authError || !user) return { error: "Your session expired. Please sign in again." };
+  const { error } = await db.auth.updateUser({ data: { full_name: parsed.data.full_name } });
+  if (error) return { error: `Name could not be saved: ${error.message}` };
+
+  revalidatePath("/");
+  revalidatePath("/account");
+  return { success: true };
 }
 
 export async function demoSignIn(form: FormData) {

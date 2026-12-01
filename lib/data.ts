@@ -29,7 +29,7 @@ export const getCatalog = cache(async () => {
 export const getViewer = cache(async (): Promise<Viewer | null> => {
   if (isDemo) {
     return (await cookies()).get("maison-demo")?.value === "shopper"
-      ? { id: "demo", email: "shopper@example.com", admin: false, demo: true }
+      ? { id: "demo", email: "shopper@example.com", name: "Demo Shopper", admin: false, demo: true }
       : null;
   }
   const db = await serverClient();
@@ -40,7 +40,20 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   if (!user) return null;
   const { data, error: roleError } = await db.from("profiles").select("role").eq("id", user.id).single();
   if (roleError) throw new Error(`Unable to verify your account: ${roleError.message}`);
-  return { id: user.id, email: user.email ?? "", admin: data.role === "admin" };
+  const metadataName = user.user_metadata?.full_name ?? user.user_metadata?.name;
+  let name = typeof metadataName === "string" ? metadataName.trim() : "";
+  if (!name) {
+    const { data: latestOrder, error: nameError } = await db
+      .from("orders")
+      .select("customer_name")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (nameError) throw new Error(`Unable to load your account name: ${nameError.message}`);
+    name = latestOrder?.customer_name?.trim() ?? "";
+  }
+  return { id: user.id, email: user.email ?? "", name: name || undefined, admin: data.role === "admin" };
 });
 
 export async function requireUser(next = "/checkout") {
