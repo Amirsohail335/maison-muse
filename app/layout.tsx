@@ -7,7 +7,7 @@ import { WhatsAppChat } from "@/components/whatsapp-chat";
 import { RegisterServiceWorker } from "@/components/register-service-worker";
 
 export const metadata: Metadata = {
-  title: { default: "Maison & Muse", template: "%s | Maison & Muse" },
+  title: { default: "Mahira & Muse", template: "%s | Mahira & Muse" },
   description: "Thoughtfully chosen pieces for everyday life.",
 };
 

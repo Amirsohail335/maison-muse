@@ -1,4 +1,4 @@
-# Maison & Muse
+# Mahira & Muse
 
 A complete Next.js 15 storefront and administration app for a fashion and lifestyle store.
 

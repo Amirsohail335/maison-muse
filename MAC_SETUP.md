@@ -1,4 +1,4 @@
-# Maison & Muse: local setup and launch guide
+# Mahira & Muse: local setup and launch guide
 
 This guide covers running the website on macOS, configuring its Supabase-backed customer and admin features, deploying the website, and preparing a separate Android app for Google Play.
 

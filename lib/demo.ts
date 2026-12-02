@@ -19,6 +19,6 @@ export const demoProducts: Product[] = [
   { ...base, featured: false, created_at: "2026-02-05T10:00:00Z", id: "00000000-0000-4000-8000-000000000008", slug: "sunday-cotton-dress", name: "Sunday Cotton Dress", description: "Easy, airy, and quietly lovely. A flowing cotton dress for unhurried afternoons, with a relaxed waist and practical pockets.\n\nOne size, relaxed fit (S-L). 100% cotton. Gentle machine wash cold.", category_slug: "clothing", price: 3299, discount_price: 2799, stock: 9, images: [photo("photo-1515372039744-b8f02a3ae446")] },
 ];
 export const demoSettings: Settings = {
-  id: 1, store_name: "Maison & Muse", whatsapp_number: "", upi_id: "", upi_qr_url: "",
+  id: 1, store_name: "Mahira & Muse", whatsapp_number: "", upi_id: "", upi_qr_url: "",
   cod_enabled: true, delivery_charge: 29, free_delivery_threshold: 199, low_stock_threshold: 5,
 };

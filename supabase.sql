@@ -38,7 +38,7 @@ update public.categories set name = 'Jewellery' where slug = 'jewellery';
 
 create table if not exists public.store_settings (
   id integer primary key default 1,
-  store_name text not null default 'Maison & Muse',
+  store_name text not null default 'Mahira & Muse',
   whatsapp_number text not null default '',
   upi_id text not null default '',
   upi_qr_url text not null default '',
@@ -48,6 +48,9 @@ create table if not exists public.store_settings (
   low_stock_threshold integer not null default 5
 );
 insert into public.store_settings (id) values (1) on conflict (id) do nothing;
+update public.store_settings
+set store_name = 'Mahira & Muse'
+where id = 1 and store_name = 'Maison & Muse';
 
 create table if not exists public.orders (
   id uuid primary key default gen_random_uuid(),
