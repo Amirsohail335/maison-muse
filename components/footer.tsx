@@ -31,7 +31,7 @@ export function Footer({
           <div className="mb-7 flex items-center justify-center gap-4">
             <span aria-hidden="true" className="h-px w-8 bg-[#cdb7ae] sm:w-12" />
             <h2 className="text-[10px] font-medium uppercase tracking-[0.3em] text-primary sm:text-xs">
-              The Maison Promise
+              The Mahira Promise
             </h2>
             <span aria-hidden="true" className="h-px w-8 bg-[#cdb7ae] sm:w-12" />
           </div>
