@@ -25,6 +25,7 @@ export function AdminSettings({ settings }: { settings: Settings }) {
         delivery_charge: form.get("delivery_charge"),
         free_delivery_threshold: form.get("free_delivery_threshold"),
         low_stock_threshold: form.get("low_stock_threshold"),
+        delivery_locations: form.get("delivery_locations"),
       });
       setMessage("error" in result ? result.error : "Settings saved.");
     } catch (error) {
@@ -46,6 +47,19 @@ export function AdminSettings({ settings }: { settings: Settings }) {
         <label className="block text-sm">Delivery charge (₹)<Input name="delivery_charge" type="number" min="0" step="0.01" required defaultValue={settings.delivery_charge} /></label>
         <label className="block text-sm">Free delivery threshold (₹)<Input name="free_delivery_threshold" type="number" min="0" step="0.01" required defaultValue={settings.free_delivery_threshold} /></label>
         <label className="block text-sm">Low-stock alert threshold<Input name="low_stock_threshold" type="number" min="0" step="1" required defaultValue={settings.low_stock_threshold} /></label>
+        <label className="block text-sm">
+          Delivery locations (India)
+          <textarea
+            name="delivery_locations"
+            rows={4}
+            defaultValue={settings.delivery_locations.join("\n")}
+            placeholder={"Yelahanka | Bengaluru | Karnataka | 560064\nWhitefield | Bengaluru | Karnataka | 560066"}
+            className="mt-2 w-full rounded-sm border border-border bg-white p-3 outline-none focus:ring-2 focus:ring-ring"
+          />
+        </label>
+        <p className="-mt-2 text-xs text-muted-foreground">
+          One location per line: locality or village | city | state | six-digit PIN code. Checkout stays unavailable until at least one is configured.
+        </p>
         <label className="flex items-center gap-2 text-sm"><input name="cod_enabled" type="checkbox" defaultChecked={settings.cod_enabled} />Enable cash on delivery</label>
         {message && <p role="status" className="text-sm">{message}</p>}
         <Button disabled={busy} className="w-full">{busy ? "Saving…" : "Save settings"}</Button>

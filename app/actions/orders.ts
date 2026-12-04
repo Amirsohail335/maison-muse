@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { serverClient } from "@/lib/supabase/server";
 import { isDemo } from "@/lib/supabase/config";
-import { checkoutSchema } from "@/lib/validation";
+import { checkoutSchema, formatDeliveryLocation, isDeliveryLocationAvailable } from "@/lib/validation";
 import { revalidatePath } from "next/cache";
 
 const itemsSchema = z.array(z.object({
@@ -23,6 +23,28 @@ export async function placeOrder(form: FormData): Promise<{ error: string } | { 
   const db = await serverClient(true);
   const { data: { user }, error: authError } = await db.auth.getUser();
   if (authError || !user) return { error: "Your session expired. Please sign in again." };
+  const { data: existingOrder, error: existingOrderError } = await db
+    .from("orders")
+    .select("id")
+    .eq("user_id", user.id)
+    .eq("request_id", requestId.data)
+    .maybeSingle();
+  if (existingOrderError) return { error: `Could not verify your checkout: ${existingOrderError.message}` };
+  if (existingOrder) return { id: existingOrder.id };
+
+  const { data: settings, error: settingsError } = await db
+    .from("store_settings")
+    .select("delivery_locations")
+    .eq("id", 1)
+    .maybeSingle();
+  if (settingsError) return { error: `Could not verify delivery availability: ${settingsError.message}` };
+  if (!settings || !Array.isArray(settings.delivery_locations)) {
+    return { error: "Delivery settings are unavailable. Please contact the store." };
+  }
+  if (!isDeliveryLocationAvailable(fields.data.delivery_location, settings.delivery_locations)) {
+    return { error: "Delivery is not available to the selected location." };
+  }
+
   const file = form.get("screenshot");
   let screenshot: string | null = null;
   if (fields.data.payment_method === "upi") {
@@ -46,6 +68,7 @@ export async function placeOrder(form: FormData): Promise<{ error: string } | { 
     p_phone: fields.data.phone,
     p_email: fields.data.email || null,
     p_address: fields.data.address,
+    p_delivery_location: fields.data.delivery_location,
     p_payment_method: fields.data.payment_method,
     p_items: items.data.map((i) => ({ product_id: i.productId, quantity: i.quantity })),
     p_request_id: requestId.data,

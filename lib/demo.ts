@@ -21,4 +21,5 @@ export const demoProducts: Product[] = [
 export const demoSettings: Settings = {
   id: 1, store_name: "Mahira & Muse", whatsapp_number: "", upi_id: "", upi_qr_url: "",
   cod_enabled: true, delivery_charge: 29, free_delivery_threshold: 199, low_stock_threshold: 5,
+  delivery_locations: [],
 };

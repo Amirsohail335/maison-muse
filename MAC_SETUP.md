@@ -53,6 +53,7 @@ Stop the development server with **Control-C** in Terminal.
 
 1. Create a Supabase project and keep its Project URL and **public anon/publishable key** available.
 2. In the Supabase Dashboard, open **SQL Editor** and run [`supabase.sql`](./supabase.sql) against the new project.
+   For an existing project, run the updated script as a migration too; it adds the delivery-location setting and replaces the order RPC. Existing PIN-code-only settings do not identify deliverable villages/localities, so checkout remains unavailable until an admin configures full locations.
 3. Create a local environment file:
 
    ```bash
@@ -78,8 +79,8 @@ Stop the development server with **Control-C** in Terminal.
 
 7. Register a customer account in the website. In **Table Editor → profiles**, find the row with that user's ID and set `role` to `admin`. Do not make every customer an admin.
 8. Sign in as that user and open [http://127.0.0.1:3000/admin](http://127.0.0.1:3000/admin).
-9. In the admin page, add categories, add products and image URLs, set stock/visibility, then configure the store name, UPI ID and optional QR image, WhatsApp number, delivery charges, and COD availability.
-10. Create a separate non-admin account and test the complete customer flow. Confirm orders, stock changes, cancellation, and payment-proof access work as expected.
+9. In the admin page, add categories, add products and image URLs, set stock/visibility, then configure the store name, UPI ID and optional QR image, WhatsApp number, delivery charges, COD availability, and each eligible delivery locality/village, city, state, and Indian PIN code. Enter one location per line using `Locality or village | City | State | PIN code`.
+10. Create a separate non-admin account and test the complete customer flow. Confirm a configured location can place an order, an unlisted location is rejected, and orders, stock changes, cancellation, and payment-proof access work as expected.
 
 The SQL creates tables and secure database policies, but does **not** seed product/category data. Catalog entries are added through the admin interface. Configure Supabase Auth email delivery (prefer a verified custom SMTP provider for a real launch) and test confirmation and reset emails.
 

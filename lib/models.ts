@@ -27,6 +27,7 @@ export const settingsSchema = z.object({
   delivery_charge: z.coerce.number(),
   free_delivery_threshold: z.coerce.number(),
   low_stock_threshold: z.number(),
+  delivery_locations: z.array(z.string()).default([]),
 });
 export const orderStatuses = ["pending", "pending_verification", "confirmed", "shipped", "delivered", "cancelled"] as const;
 export const orderSchema = z.object({

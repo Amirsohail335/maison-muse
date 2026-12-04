@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getCatalog } from "@/lib/data";
 import { StoreInfoCard, StoreInfoPage } from "@/components/store-info-page";
+import { formatDeliveryLocation } from "@/lib/validation";
 
 export const metadata: Metadata = { title: "Delivery information" };
 
@@ -40,6 +41,17 @@ export default async function DeliveryPage() {
           <p className="mt-3">
             Orders below the threshold have a delivery charge of {inr.format(settings.delivery_charge)}.
           </p>
+        )}
+      </StoreInfoCard>
+      <StoreInfoCard title="Delivery locations">
+        {settings.delivery_locations.length ? (
+          <ul className="list-inside list-disc space-y-2">
+            {settings.delivery_locations.map((location) => (
+              <li key={location}>{formatDeliveryLocation(location)}</li>
+            ))}
+          </ul>
+        ) : (
+          <p>Delivery locations have not been configured yet. Please contact the store to check availability.</p>
         )}
       </StoreInfoCard>
       <StoreInfoCard title="Payment at checkout">

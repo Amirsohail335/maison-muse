@@ -45,8 +45,13 @@ create table if not exists public.store_settings (
   cod_enabled boolean not null default true,
   delivery_charge numeric not null default 79,
   free_delivery_threshold numeric not null default 199,
-  low_stock_threshold integer not null default 5
+  low_stock_threshold integer not null default 5,
+  delivery_pincodes text[] not null default '{}',
+  delivery_locations text[] not null default '{}'
 );
+alter table public.store_settings
+  add column if not exists delivery_pincodes text[] not null default '{}',
+  add column if not exists delivery_locations text[] not null default '{}';
 insert into public.store_settings (id) values (1) on conflict (id) do nothing;
 update public.store_settings
 set store_name = 'Mahira & Muse'
@@ -146,8 +151,10 @@ drop policy if exists "admin read payment proof" on storage.objects;
 create policy "admin read payment proof" on storage.objects for select to authenticated
   using (bucket_id = 'payment-proofs' and public.is_admin());
 
+drop function if exists public.place_order(text,text,text,text,text,jsonb,uuid,text);
+drop function if exists public.place_order(text,text,text,text,text,text,jsonb,uuid,text);
 create or replace function public.place_order(
-  p_customer_name text, p_phone text, p_email text, p_address text,
+  p_customer_name text, p_phone text, p_email text, p_address text, p_delivery_location text,
   p_payment_method text, p_items jsonb, p_request_id uuid, p_payment_screenshot text default null
 ) returns uuid language plpgsql security definer set search_path=public as $$
 declare v_user uuid := auth.uid(); v_order_id uuid; v_subtotal numeric := 0; v_delivery numeric;
@@ -159,14 +166,28 @@ begin
   select id into v_existing from public.orders where user_id=v_user and request_id=p_request_id;
   if v_existing is not null then return v_existing; end if;
   if length(trim(p_customer_name)) < 2 or length(trim(p_customer_name)) > 100 then raise exception 'Invalid customer name'; end if;
-  if p_phone !~ '^[6-9][0-9]{9}$' then raise exception 'Invalid phone number'; end if;
+  if p_phone is null or p_phone !~ '^[6-9][0-9]{9}$' then raise exception 'Invalid phone number'; end if;
   if p_email is not null and p_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$' then raise exception 'Invalid email address'; end if;
-  if length(trim(p_address)) < 15 or length(trim(p_address)) > 700 then raise exception 'Invalid delivery address'; end if;
+  if p_address is null or length(trim(p_address)) < 5 or length(trim(p_address)) > 300 then raise exception 'Invalid street address'; end if;
+  if p_delivery_location is null or array_length(string_to_array(p_delivery_location, '|'), 1) <> 4
+    or p_delivery_location <> concat_ws('|',
+      btrim(split_part(p_delivery_location, '|', 1)),
+      btrim(split_part(p_delivery_location, '|', 2)),
+      btrim(split_part(p_delivery_location, '|', 3)),
+      btrim(split_part(p_delivery_location, '|', 4)))
+    or btrim(split_part(p_delivery_location, '|', 1)) = ''
+    or btrim(split_part(p_delivery_location, '|', 2)) = ''
+    or btrim(split_part(p_delivery_location, '|', 3)) = ''
+    or split_part(p_delivery_location, '|', 4) !~ '^[1-8][0-9]{5}$'
+  then raise exception 'Invalid delivery location'; end if;
   if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 50 then
     raise exception 'Invalid order items';
   end if;
   select * into v_settings from public.store_settings where id=1;
   if not found then raise exception 'Store settings are missing'; end if;
+  if cardinality(v_settings.delivery_locations) = 0 or not (p_delivery_location = any(v_settings.delivery_locations)) then
+    raise exception 'Delivery is not available at this location';
+  end if;
   if p_payment_method = 'upi' and (v_settings.upi_id = '' or p_payment_screenshot is null) then
     raise exception 'UPI payment is not configured or proof is missing';
   elsif p_payment_method = 'whatsapp' and v_settings.whatsapp_number = '' then
@@ -202,7 +223,7 @@ begin
   v_delivery := case when v_subtotal >= v_settings.free_delivery_threshold then 0 else v_settings.delivery_charge end;
   v_total := v_subtotal + v_delivery;
   insert into public.orders(user_id,customer_name,phone,email,address,payment_method,status,subtotal,delivery_charge,total,payment_screenshot,request_id)
-  values(v_user,p_customer_name,p_phone,nullif(p_email,''),p_address,p_payment_method,
+  values(v_user,p_customer_name,p_phone,nullif(p_email,''),concat_ws(', ', trim(p_address), replace(p_delivery_location, '|', ', '), 'India'),p_payment_method,
          case when p_payment_method='upi' then 'pending_verification' else 'pending' end,
          v_subtotal,v_delivery,v_total,p_payment_screenshot,p_request_id) returning id into v_order_id;
   for v_item in
@@ -260,8 +281,8 @@ begin
 end;
 $$;
 
-revoke all on function public.place_order(text,text,text,text,text,jsonb,uuid,text) from public;
-grant execute on function public.place_order(text,text,text,text,text,jsonb,uuid,text) to authenticated;
+revoke all on function public.place_order(text,text,text,text,text,text,jsonb,uuid,text) from public;
+grant execute on function public.place_order(text,text,text,text,text,text,jsonb,uuid,text) to authenticated;
 revoke all on function public.set_order_status(uuid,text) from public;
 grant execute on function public.set_order_status(uuid,text) to authenticated;
 revoke all on function public.cancel_own_order(uuid) from public;
