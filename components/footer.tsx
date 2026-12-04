@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowUp, ArrowUpRight, Gem, MessageCircle, PackageCheck, RotateCcw, ShieldCheck } from "lucide-react";
 import { whatsappContactUrl } from "@/lib/commerce";
 import type { Category } from "@/lib/models";
+import { FadeIn } from "@/components/FadeIn";
 
 const trustItems = [
   { icon: Gem, title: "Handpicked Quality", detail: "Tarnish-resistant / Skin-safe" },
@@ -53,7 +54,7 @@ export function Footer({
       </section>
       <footer className="border-t border-[#e7ddd3] bg-[#f4efe8]">
         <div className="mx-auto grid max-w-7xl gap-x-10 gap-y-10 px-5 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr] lg:gap-12 lg:px-8">
-          <div className="col-span-2 lg:col-span-1">
+          <FadeIn className="col-span-2 lg:col-span-1">
             <Link href="/" className="inline-block font-serif text-2xl tracking-wide text-[#302823]">
               {storeName}
             </Link>
@@ -63,52 +64,58 @@ export function Footer({
             <Link href="/shop" className={`mt-5 inline-flex items-center gap-1 ${footerLinkClassName}`}>
               Explore all pieces <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
-          </div>
+          </FadeIn>
 
-          <nav aria-label="Shop">
-            <h2 className="mb-4 text-xs font-medium uppercase tracking-[0.2em]">Shop</h2>
-            <ul className="space-y-3">
-              <li><Link href="/shop" className={footerLinkClassName}>All pieces</Link></li>
-              {categories.map((category) => (
-                <li key={category.slug}>
-                  <Link href={`/category/${category.slug}`} className={footerLinkClassName}>
-                    {category.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <FadeIn delay={0.1}>
+            <nav aria-label="Shop">
+              <h2 className="mb-4 text-xs font-medium uppercase tracking-[0.2em]">Shop</h2>
+              <ul className="space-y-3">
+                <li><Link href="/shop" className={footerLinkClassName}>All pieces</Link></li>
+                {categories.map((category) => (
+                  <li key={category.slug}>
+                    <Link href={`/category/${category.slug}`} className={footerLinkClassName}>
+                      {category.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </FadeIn>
 
-          <nav aria-label="Customer information">
-            <h2 className="mb-4 text-xs font-medium uppercase tracking-[0.2em]">Help & information</h2>
-            <ul className="space-y-3">
-              <li><Link href="/delivery" className={footerLinkClassName}>Delivery</Link></li>
-              <li><Link href="/returns" className={footerLinkClassName}>Returns</Link></li>
-              <li><Link href="/privacy" className={footerLinkClassName}>Privacy</Link></li>
-            </ul>
-          </nav>
+          <FadeIn delay={0.2}>
+            <nav aria-label="Customer information">
+              <h2 className="mb-4 text-xs font-medium uppercase tracking-[0.2em]">Help & information</h2>
+              <ul className="space-y-3">
+                <li><Link href="/delivery" className={footerLinkClassName}>Delivery</Link></li>
+                <li><Link href="/returns" className={footerLinkClassName}>Returns</Link></li>
+                <li><Link href="/privacy" className={footerLinkClassName}>Privacy</Link></li>
+              </ul>
+            </nav>
+          </FadeIn>
 
-          <div>
-            <h2 className="font-serif text-xl">Need a hand?</h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Questions about a piece or an order? We&apos;re happy to help.
-            </p>
-            {supportUrl ? (
-              <a
-                href={supportUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#302c29] px-4 py-2.5 text-sm text-white transition-colors hover:bg-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                <MessageCircle size={16} aria-hidden="true" />
-                Chat with us
-              </a>
-            ) : (
-              <p className="mt-4 text-sm text-muted-foreground">
-                WhatsApp support is not configured yet.
+          <FadeIn delay={0.3}>
+            <div>
+              <h2 className="font-serif text-xl">Need a hand?</h2>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                Questions about a piece or an order? We&apos;re happy to help.
               </p>
-            )}
-          </div>
+              {supportUrl ? (
+                <a
+                  href={supportUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#302c29] px-4 py-2.5 text-sm text-white transition-colors hover:bg-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <MessageCircle size={16} aria-hidden="true" />
+                  Chat with us
+                </a>
+              ) : (
+                <p className="mt-4 text-sm text-muted-foreground">
+                  WhatsApp support is not configured yet.
+                </p>
+              )}
+            </div>
+          </FadeIn>
         </div>
 
         <div className="border-t border-[#e7ddd3]">
