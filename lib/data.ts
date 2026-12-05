@@ -6,7 +6,17 @@ import { z } from "zod";
 import { serverClient } from "./supabase/server";
 import { isDemo } from "./supabase/config";
 import { categories, demoProducts, demoSettings } from "./demo";
-import { categorySchema, orderSchema, productSchema, settingsSchema, type Viewer } from "./models";
+import {
+  categorySchema,
+  couponSchema,
+  orderSchema,
+  productSchema,
+  settingsSchema,
+  userAddressSchema,
+  type Coupon,
+  type UserAddress,
+  type Viewer,
+} from "./models";
 
 export const getCatalog = cache(async () => {
   if (isDemo) return { products: demoProducts, categories, settings: demoSettings };
@@ -78,4 +88,28 @@ export async function getOrders(admin = false) {
   const { data, error } = await query;
   if (error) throw new Error(`Unable to load orders: ${error.message}`);
   return z.array(orderSchema).parse(data);
+}
+
+export async function getUserAddresses(): Promise<UserAddress[]> {
+  if (isDemo) return [];
+  const db = await serverClient();
+  const { data: { user }, error: authError } = await db.auth.getUser();
+  if (authError || !user) throw new Error("Unable to load saved addresses: your session has expired.");
+  const { data, error } = await db
+    .from("user_addresses")
+    .select("*")
+    .eq("user_id", user.id)
+    .order("is_default", { ascending: false })
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(`Unable to load saved addresses: ${error.message}`);
+  return z.array(userAddressSchema).parse(data);
+}
+
+export async function getCoupons(): Promise<Coupon[]> {
+  if (isDemo) return [];
+  await requireAdmin();
+  const db = await serverClient();
+  const { data, error } = await db.from("coupons").select("*").order("created_at", { ascending: false });
+  if (error) throw new Error(`Unable to load coupons: ${error.message}`);
+  return z.array(couponSchema).parse(data);
 }

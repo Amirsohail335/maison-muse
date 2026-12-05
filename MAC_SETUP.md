@@ -54,13 +54,17 @@ Stop the development server with **Control-C** in Terminal.
 1. Create a Supabase project and keep its Project URL and **public anon/publishable key** available.
 2. In the Supabase Dashboard, open **SQL Editor** and run [`supabase.sql`](./supabase.sql) against the new project.
    For an existing project, run the updated script as a migration too; it adds the delivery-location setting and replaces the order RPC. Existing PIN-code-only settings do not identify deliverable villages/localities, so checkout remains unavailable until an admin configures full locations.
-3. Create a local environment file:
+3. Run [`supabase-discounts-migration.sql`](./supabase-discounts-migration.sql) after `supabase.sql`. This creates coupons, adds discount fields to orders, seeds WELCOME10 and FLAT100, and installs the transactional discount/reward validation functions.
+4. Run [`supabase/migrations/add_user_addresses.sql`](./supabase/migrations/add_user_addresses.sql) in the same project. It creates the RLS-protected saved address book and default-address trigger, and stores an optional email on each address. Re-run this idempotent migration to add the email field to an address table created by an earlier version.
+   If `/admin` reports that `public.coupons` is missing from the schema cache, the discounts migration has not been applied to the Supabase project configured in `.env.local`. Verify the project URL, run it there, then refresh `/admin`. If it already succeeded, refresh PostgREST's schema cache from the SQL Editor with `notify pgrst, 'reload schema';`.
+   If checkout or the account page reports that `public.user_addresses` is missing, verify the project URL and run the address-book migration there.
+5. Create a local environment file:
 
    ```bash
    cp .env.example .env.local
    ```
 
-4. Set the local values in `.env.local`:
+6. Set the local values in `.env.local`:
 
    ```dotenv
    NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_ID.supabase.co
@@ -70,17 +74,17 @@ Stop the development server with **Control-C** in Terminal.
 
    Never put a Supabase service-role key in a `NEXT_PUBLIC_*` variable or in this app's browser-accessible environment.
 
-5. In Supabase **Authentication → URL Configuration**, set the local Site URL to `http://localhost:3000` and allow `http://localhost:3000/auth/callback` for local confirmation and password-reset links.
-6. Restart the dev server after changing `.env.local`:
+7. In Supabase **Authentication → URL Configuration**, set the local Site URL to `http://localhost:3000` and allow `http://localhost:3000/auth/callback` for local confirmation and password-reset links.
+8. Restart the dev server after changing `.env.local`:
 
    ```bash
    npm run dev
    ```
 
-7. Register a customer account in the website. In **Table Editor → profiles**, find the row with that user's ID and set `role` to `admin`. Do not make every customer an admin.
-8. Sign in as that user and open [http://127.0.0.1:3000/admin](http://127.0.0.1:3000/admin).
-9. In the admin page, add categories, add products and image URLs, set stock/visibility, then configure the store name, UPI ID and optional QR image, WhatsApp number, delivery charges, COD availability, and each eligible delivery locality/village, city, state, and Indian PIN code. Enter one location per line using `Locality or village | City | State | PIN code`.
-10. Create a separate non-admin account and test the complete customer flow. Confirm a configured location can place an order, an unlisted location is rejected, and orders, stock changes, cancellation, and payment-proof access work as expected.
+9. Register a customer account in the website. In **Table Editor → profiles**, find the row with that user's ID and set `role` to `admin`. Do not make every customer an admin.
+10. Sign in as that user and open [http://127.0.0.1:3000/admin](http://127.0.0.1:3000/admin).
+11. In the admin page, add categories, products, delivery locations, and coupons. Delivery locations use `Locality or village | City | State | PIN code`. Coupons support percentage or fixed INR discounts, expiry, usage limits, and optional order minimums.
+12. Create a separate non-admin account and test the complete customer flow. Confirm a configured delivery location can place an order, an unlisted location is rejected, WELCOME10 and FLAT100 apply their configured restrictions, coupons cannot stack with the fifth-item reward, and saved addresses are private and use only an exact configured locality/city/state/PIN combination (customers enter only their street details). Legacy addresses without a matching configured location must be edited before checkout. Also verify orders, stock changes, cancellation, and payment-proof access.
 
 The SQL creates tables and secure database policies, but does **not** seed product/category data. Catalog entries are added through the admin interface. Configure Supabase Auth email delivery (prefer a verified custom SMTP provider for a real launch) and test confirmation and reset emails.
 

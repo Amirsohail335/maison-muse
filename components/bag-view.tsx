@@ -3,11 +3,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { reconcileCart, totals, unitPrice } from "@/lib/commerce";
+import { reconcileCart, unitPrice } from "@/lib/commerce";
 import type { CartItem, Product, Settings } from "@/lib/models";
 import { Button } from "@/components/ui/button";
+import { DiscountSummary } from "@/components/discount-summary";
 
-export function BagView({ products, settings, signedIn }: { products: Product[]; settings: Settings; signedIn: boolean }) {
+export function BagView({ products, settings, signedIn, userId }: {
+  products: Product[];
+  settings: Settings;
+  signedIn: boolean;
+  userId: string | null;
+}) {
   const [items, setItems] = useState<CartItem[]>([]);
   useEffect(() => {
     let restored: CartItem[] = [];
@@ -22,7 +28,6 @@ export function BagView({ products, settings, signedIn }: { products: Product[];
     window.dispatchEvent(new Event("maison-bag-change"));
   }
   const lines = items.map((item) => ({ item, product: products.find((p) => p.id === item.productId) })).filter((line) => line.product);
-  const amount = totals(items, products, settings);
   if (!lines.length) return <section className="mx-auto max-w-xl px-5 py-24 text-center"><h1 className="font-serif text-5xl">Your bag is empty</h1><p className="mt-4 text-muted-foreground">Find something lovely for the everyday.</p><Button asChild className="mt-8"><Link href="/shop">Continue shopping</Link></Button></section>;
   return (
     <section className="mx-auto grid max-w-7xl gap-12 px-5 py-12 lg:grid-cols-[1fr_360px] lg:px-8">
@@ -36,8 +41,8 @@ export function BagView({ products, settings, signedIn }: { products: Product[];
           </div>
         ))}</div>
       </div>
-      <aside className="h-fit border border-border bg-white p-6"><h2 className="font-serif text-2xl">Order summary</h2><div className="mt-6 space-y-3 text-sm"><div className="flex justify-between"><span>Subtotal</span><span>₹{amount.subtotal}</span></div><div className="flex justify-between"><span>Delivery</span><span>{amount.delivery === 0 ? "Free" : `₹${amount.delivery}`}</span></div><div className="mt-4 flex justify-between border-t border-border pt-4 font-medium"><span>Total</span><span>₹{amount.total}</span></div></div>
-        {amount.subtotal < settings.free_delivery_threshold && <p className="mt-5 text-xs text-muted-foreground">Add ₹{settings.free_delivery_threshold - amount.subtotal} for free delivery.</p>}
+      <aside className="h-fit border border-border bg-white p-6"><h2 className="font-serif text-2xl">Order summary</h2>
+        <div className="mt-5"><DiscountSummary items={items} products={products} settings={settings} userId={userId} /></div>
         <Button asChild className="mt-6 w-full"><Link href={signedIn ? "/checkout" : "/login?next=/checkout"}>{signedIn ? "Proceed to checkout" : "Sign in to checkout"}</Link></Button>
       </aside>
     </section>

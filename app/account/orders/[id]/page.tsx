@@ -16,7 +16,19 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       <h1 className="mt-2 font-serif text-4xl">{statusLabel(order.status)}</h1>
       <p className="mt-3 text-sm text-muted-foreground">Order #{order.id.slice(0, 8)} · {new Date(order.created_at).toLocaleDateString("en-IN")}</p>
       <div className="mt-8 divide-y divide-border border-y border-border">{order.order_items.map((item) => <div key={`${item.product_id}-${item.product_name}`} className="flex justify-between py-4"><div><p>{item.product_name}</p><p className="mt-1 text-sm text-muted-foreground">Quantity {item.quantity}</p></div><p>₹{item.unit_price * item.quantity}</p></div>)}</div>
-      <dl className="mt-8 grid grid-cols-2 gap-4 text-sm"><dt className="text-muted-foreground">Subtotal</dt><dd className="text-right">₹{order.subtotal}</dd><dt className="text-muted-foreground">Delivery</dt><dd className="text-right">₹{order.delivery_charge}</dd><dt className="border-t border-border pt-4 font-medium">Total</dt><dd className="border-t border-border pt-4 text-right font-medium">₹{order.total}</dd></dl>
+      <dl className="mt-8 grid grid-cols-2 gap-4 text-sm">
+        <dt className="text-muted-foreground">Subtotal</dt><dd className="text-right">₹{order.subtotal}</dd>
+        {order.discount_amount > 0 && (
+          <>
+            <dt className="text-muted-foreground">
+              Discount {order.coupon_code ? `(${order.coupon_code})` : order.is_fifth_item_reward_used ? "(50% fifth-item reward)" : ""}
+            </dt>
+            <dd className="text-right text-primary">-₹{order.discount_amount}</dd>
+          </>
+        )}
+        <dt className="text-muted-foreground">Delivery</dt><dd className="text-right">₹{order.delivery_charge}</dd>
+        <dt className="border-t border-border pt-4 font-medium">Total</dt><dd className="border-t border-border pt-4 text-right font-medium">₹{order.total}</dd>
+      </dl>
       {contactUrl && <a href={contactUrl} target="_blank" rel="noreferrer" className="mt-8 inline-flex h-12 items-center justify-center bg-primary px-6 text-sm text-white">Contact us on WhatsApp</a>}
       {(order.status === "pending" || order.status === "pending_verification") && <CancelOrderButton orderId={order.id} />}
     </section>

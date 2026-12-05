@@ -3,7 +3,15 @@
 import { z } from "zod";
 import { serverClient } from "@/lib/supabase/server";
 import { isDemo } from "@/lib/supabase/config";
-import { checkoutSchema, formatDeliveryLocation, isDeliveryLocationAvailable } from "@/lib/validation";
+import {
+  addressInputSchema,
+  addressMatchesDeliveryLocation,
+  checkoutSchema,
+  formatAddressSnapshot,
+  isDeliveryLocationAvailable,
+  type AddressInput,
+} from "@/lib/validation";
+import { userAddressSchema } from "@/lib/models";
 import { revalidatePath } from "next/cache";
 
 const itemsSchema = z.array(z.object({
@@ -41,8 +49,91 @@ export async function placeOrder(form: FormData): Promise<{ error: string } | { 
   if (!settings || !Array.isArray(settings.delivery_locations)) {
     return { error: "Delivery settings are unavailable. Please contact the store." };
   }
-  if (!isDeliveryLocationAvailable(fields.data.delivery_location, settings.delivery_locations)) {
+  let shippingAddress: AddressInput;
+  if (fields.data.address_id) {
+    const { data, error } = await db
+      .from("user_addresses")
+      .select("*")
+      .eq("id", fields.data.address_id)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (error) return { error: `Could not load the selected address: ${error.message}` };
+    const parsedAddress = userAddressSchema.safeParse(data);
+    if (!parsedAddress.success) return { error: "The selected saved address could not be found." };
+    if (!parsedAddress.data.delivery_location) {
+      return { error: "Edit the selected address and choose an available delivery location before ordering." };
+    }
+    shippingAddress = {
+      label: parsedAddress.data.label,
+      full_name: parsedAddress.data.full_name,
+      email: parsedAddress.data.email ?? "",
+      phone: parsedAddress.data.phone,
+      address_line1: parsedAddress.data.address_line1,
+      address_line2: parsedAddress.data.address_line2 ?? "",
+      city: parsedAddress.data.city,
+      state: parsedAddress.data.state,
+      pincode: parsedAddress.data.pincode,
+      delivery_location: parsedAddress.data.delivery_location,
+      is_default: parsedAddress.data.is_default,
+    };
+  } else {
+    const parsedAddress = addressInputSchema.safeParse({
+      label: form.get("label") || "Home",
+      full_name: fields.data.customer_name,
+      email: fields.data.email,
+      phone: fields.data.phone,
+      address_line1: form.get("address_line1"),
+      address_line2: form.get("address_line2") || "",
+      delivery_location: fields.data.delivery_location,
+      is_default: form.get("is_default") || "true",
+    });
+    if (!parsedAddress.success) return { error: parsedAddress.error.issues[0].message };
+    shippingAddress = parsedAddress.data;
+  }
+  if (
+    !isDeliveryLocationAvailable(fields.data.delivery_location, settings.delivery_locations) ||
+    !addressMatchesDeliveryLocation(shippingAddress, fields.data.delivery_location)
+  ) {
     return { error: "Delivery is not available to the selected location." };
+  }
+  if (!fields.data.address_id && fields.data.save_address) {
+    const { data, error } = await db
+      .from("user_addresses")
+      .insert({
+        user_id: user.id,
+        label: shippingAddress.label,
+        full_name: shippingAddress.full_name,
+        email: shippingAddress.email || null,
+        phone: shippingAddress.phone,
+        address_line1: shippingAddress.address_line1,
+        address_line2: shippingAddress.address_line2 || null,
+        delivery_location: shippingAddress.delivery_location,
+        city: shippingAddress.city,
+        state: shippingAddress.state,
+        pincode: shippingAddress.pincode,
+        is_default: shippingAddress.is_default,
+      })
+      .select("*")
+      .maybeSingle();
+    if (error) return { error: `Could not save your address: ${error.message}` };
+    const parsedAddress = userAddressSchema.safeParse(data);
+    if (!parsedAddress.success) return { error: "The saved address returned an invalid response." };
+    if (!parsedAddress.data.delivery_location) {
+      return { error: "The saved address does not contain a valid delivery location." };
+    }
+    shippingAddress = {
+      label: parsedAddress.data.label,
+      full_name: parsedAddress.data.full_name,
+      email: parsedAddress.data.email ?? "",
+      phone: parsedAddress.data.phone,
+      address_line1: parsedAddress.data.address_line1,
+      address_line2: parsedAddress.data.address_line2 ?? "",
+      delivery_location: parsedAddress.data.delivery_location,
+      city: parsedAddress.data.city,
+      state: parsedAddress.data.state,
+      pincode: parsedAddress.data.pincode,
+      is_default: parsedAddress.data.is_default,
+    };
   }
 
   const file = form.get("screenshot");
@@ -64,15 +155,16 @@ export async function placeOrder(form: FormData): Promise<{ error: string } | { 
     if (error && error.message !== "The resource already exists") return { error: `Screenshot upload failed: ${error.message}` };
   }
   const { data, error } = await db.rpc("place_order", {
-    p_customer_name: fields.data.customer_name,
-    p_phone: fields.data.phone,
+    p_customer_name: shippingAddress.full_name,
+    p_phone: shippingAddress.phone,
     p_email: fields.data.email || null,
-    p_address: fields.data.address,
+    p_address: formatAddressSnapshot(shippingAddress),
     p_delivery_location: fields.data.delivery_location,
     p_payment_method: fields.data.payment_method,
     p_items: items.data.map((i) => ({ product_id: i.productId, quantity: i.quantity })),
     p_request_id: requestId.data,
     p_payment_screenshot: screenshot,
+    p_coupon_code: fields.data.coupon_code || null,
   });
   if (error) return { error: `Order not placed: ${error.message}` };
   const id = z.string().uuid().safeParse(data);

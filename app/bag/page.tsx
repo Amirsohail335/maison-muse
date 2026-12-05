@@ -5,6 +5,7 @@ export const metadata = { title: "Your bag" };
 
 export default async function BagPage() {
   const [{ products, settings }, viewer] = await Promise.all([getCatalog(), getViewer()]);
-  return <BagView products={products} settings={settings} signedIn={Boolean(viewer)} />;
+  const signedIn = Boolean(viewer && !viewer.demo);
+  return <BagView products={products} settings={settings} signedIn={signedIn} userId={signedIn ? viewer?.id ?? null : null} />;
 }
 

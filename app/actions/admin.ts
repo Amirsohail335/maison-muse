@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getViewer } from "@/lib/data";
 import { serverClient } from "@/lib/supabase/server";
 import { isDemo } from "@/lib/supabase/config";
-import { categoryInputSchema, productInputSchema, settingsInputSchema } from "@/lib/validation";
+import { categoryInputSchema, couponInputSchema, productInputSchema, settingsInputSchema } from "@/lib/validation";
 import { orderStatuses, type ActionResult } from "@/lib/models";
 
 async function adminDatabase() {
@@ -49,6 +49,30 @@ export async function saveSettings(input: unknown): Promise<ActionResult> {
   if (error) return { error: error.message };
   if (!data) return { error: "Store settings are missing. Run the Supabase setup SQL again." };
   revalidatePath("/", "layout");
+  revalidatePath("/admin");
+  return { success: true };
+}
+
+export async function saveCoupon(input: unknown): Promise<ActionResult> {
+  const parsed = couponInputSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const db = await adminDatabase();
+  const { id, ...values } = parsed.data;
+  if (id) {
+    const { data: existing, error: existingError } = await db
+      .from("coupons")
+      .select("code")
+      .eq("id", id)
+      .maybeSingle();
+    if (existingError) return { error: existingError.message };
+    if (!existing) return { error: "The coupon could not be found." };
+    if (existing.code !== values.code) return { error: "Coupon codes cannot be changed after creation; create a new code instead." };
+  }
+  const { data, error } = id
+    ? await db.from("coupons").update(values).eq("id", id).select("id").maybeSingle()
+    : await db.from("coupons").insert(values).select("id").maybeSingle();
+  if (error) return { error: error.code === "23505" ? "A coupon with that code already exists." : error.message };
+  if (!data) return { error: "The coupon could not be found or saved." };
   revalidatePath("/admin");
   return { success: true };
 }

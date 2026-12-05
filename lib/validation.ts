@@ -35,12 +35,97 @@ const deliveryLocationsSchema = z.preprocess(
 export const checkoutSchema = z.object({
   customer_name: z.string().trim().min(2, "Enter your full name.").max(100),
   phone: z.string().trim().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number."),
-  email: z.union([z.string().trim().email("Enter a valid email address."), z.literal("")]),
+  email: z.union([
+    z.string().trim().email("Enter a valid email address.").max(254, "Email addresses must be at most 254 characters."),
+    z.literal(""),
+  ]).default(""),
   address: z.string().trim().min(5, "Enter your street address.").max(300),
+  address_id: z.preprocess((value) => value === "" ? undefined : value, z.string().uuid().optional()),
+  save_address: z.preprocess((value) => value === true || value === "on" || value === "true", z.boolean()),
   delivery_location: deliveryLocationSchema,
+  coupon_code: z.string().trim().max(64).optional().default(""),
   payment_method: z.enum(["upi", "whatsapp", "cod"]),
 });
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
+
+const formBoolean = z.preprocess(
+  (value) => value === true || value === "on" || value === "true",
+  z.boolean(),
+);
+
+export const addressInputSchema = z.object({
+  id: z.preprocess((value) => value === "" ? undefined : value, z.string().uuid().optional()),
+  label: z.enum(["Home", "Work", "Other"]).default("Home"),
+  full_name: z.string().trim().min(2, "Enter your full name.").max(100),
+  email: z.union([
+    z.string().trim().email("Enter a valid email address.").max(254, "Email addresses must be at most 254 characters."),
+    z.literal(""),
+  ]).default(""),
+  phone: z.string().trim().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number."),
+  address_line1: z.string().trim().min(2).max(80),
+  address_line2: z.string().trim().max(80).optional().default(""),
+  delivery_location: deliveryLocationSchema,
+  is_default: formBoolean,
+}).transform((address) => {
+  const [, city, state, pincode] = address.delivery_location.split("|");
+  return {
+    ...address,
+    city: city.trim(),
+    state: state.trim(),
+    pincode: pincode.trim(),
+  };
+});
+export type AddressInput = z.infer<typeof addressInputSchema>;
+
+export function formatAddressSnapshot(address: {
+  address_line1: string;
+  address_line2?: string | null;
+}) {
+  return [address.address_line1, address.address_line2].filter(Boolean).join(", ");
+}
+
+export function addressMatchesDeliveryLocation(
+  address: { city: string; state: string; pincode: string; delivery_location?: string | null },
+  location: string,
+) {
+  const [, city, state, pincode, ...extra] = location.split("|");
+  return address.delivery_location === location &&
+    extra.length === 0 &&
+    city?.trim().toLocaleLowerCase("en-IN") === address.city.trim().toLocaleLowerCase("en-IN") &&
+    state?.trim().toLocaleLowerCase("en-IN") === address.state.trim().toLocaleLowerCase("en-IN") &&
+    pincode?.trim() === address.pincode;
+}
+
+const nullableMoney = z.preprocess(
+  (value) => value === "" || value === null ? null : Number(value),
+  z.number().positive().nullable(),
+);
+const nullableUsageLimit = z.preprocess(
+  (value) => value === "" || value === null ? null : Number(value),
+  z.number().int().positive().nullable(),
+);
+const nullableExpiry = z.preprocess((value) => {
+  if (value === "" || value === null) return null;
+  if (typeof value !== "string") return value;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toISOString();
+}, z.string().datetime().nullable());
+
+export const couponInputSchema = z.object({
+  id: z.string().uuid().optional(),
+  code: z.string().trim().min(3).max(64).transform((value) => value.toUpperCase())
+    .refine((value) => /^[A-Z0-9_-]+$/.test(value), "Use letters, numbers, hyphens, or underscores in coupon codes."),
+  discount_type: z.enum(["percentage", "fixed"]),
+  discount_value: z.coerce.number().positive().max(10000000),
+  min_order_amount: z.coerce.number().min(0).max(10000000),
+  max_discount_amount: nullableMoney,
+  usage_limit: nullableUsageLimit,
+  expires_at: nullableExpiry,
+  is_active: z.boolean(),
+}).refine((coupon) => coupon.discount_type !== "percentage" || coupon.discount_value <= 100, {
+  message: "Percentage discounts cannot exceed 100%.",
+  path: ["discount_value"],
+});
 
 const imageUrl = z.string().url().refine((value) => value.startsWith("https://"), "Use an HTTPS image URL.");
 export const productInputSchema = z.object({

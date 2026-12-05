@@ -8,6 +8,7 @@ import { X } from "lucide-react";
 import { reconcileCart, totals, unitPrice } from "@/lib/commerce";
 import type { CartItem, Product, Settings } from "@/lib/models";
 import { Button } from "@/components/ui/button";
+import { LoyaltyProgress } from "@/components/loyalty-progress";
 
 export function CartDrawer({
   open,
@@ -15,12 +16,14 @@ export function CartDrawer({
   products,
   settings,
   signedIn,
+  userId,
 }: {
   open: boolean;
   onClose: () => void;
   products: Product[];
   settings: Settings;
   signedIn: boolean;
+  userId: string | null;
 }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const panelRef = useRef<HTMLElement>(null);
@@ -147,6 +150,9 @@ export function CartDrawer({
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
+            </div>
+            <div className="pt-4">
+              <LoyaltyProgress userId={userId} />
             </div>
 
             {lines.length ? (

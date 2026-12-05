@@ -1,17 +1,26 @@
 import Link from "next/link";
 import { LogOut } from "lucide-react";
-import { getOrders, requireUser } from "@/lib/data";
+import { getCatalog, getOrders, getUserAddresses, requireUser } from "@/lib/data";
 import { signOut } from "@/app/actions/auth";
 import { statusLabel } from "@/lib/commerce";
 import { AccountNameForm } from "@/components/account-name-form";
 import { Button } from "@/components/ui/button";
+import { LoyaltyProgress } from "@/components/loyalty-progress";
+import { AddressBook } from "@/components/address-book";
+import type { Order, UserAddress } from "@/lib/models";
 
 export const metadata = { title: "My account" };
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   const viewer = await requireUser("/account");
   const { notice } = await searchParams;
-  const orders = viewer.demo ? [] : await getOrders(false);
+  const [orders, addresses, deliveryLocations] = viewer.demo
+    ? [[], [], []] as [Order[], UserAddress[], string[]]
+    : await Promise.all([
+      getOrders(false),
+      getUserAddresses(),
+      getCatalog().then(({ settings }) => settings.delivery_locations),
+    ]);
   const displayName = viewer.name?.trim() || orders[0]?.customer_name.trim() || "";
   const emailName = viewer.email.split("@", 1)[0] || "there";
 
@@ -45,6 +54,11 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         </details>
       )}
       {viewer.admin && <Button asChild className="mt-6"><Link href="/admin">Open admin</Link></Button>}
+
+      <div className="mt-8">
+        <LoyaltyProgress userId={viewer.demo ? null : viewer.id} />
+      </div>
+      {!viewer.demo && <AddressBook initialAddresses={addresses} deliveryLocations={deliveryLocations} />}
 
       <div className="mt-10 flex items-end justify-between gap-4">
         <div>

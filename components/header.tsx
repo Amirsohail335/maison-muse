@@ -106,7 +106,8 @@ export function Header({
         onClose={closeBag}
         products={products}
         settings={settings}
-        signedIn={Boolean(viewer)}
+        signedIn={Boolean(viewer && !viewer.demo)}
+        userId={viewer && !viewer.demo ? viewer.id : null}
       />
     </>
   );

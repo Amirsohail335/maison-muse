@@ -47,7 +47,14 @@ export function AdminOrders({ orders }: { orders: Order[] }) {
           <article key={order.id} className="py-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div><p className="font-medium">{order.customer_name}</p><p className="mt-1 text-sm text-muted-foreground">#{order.id.slice(0, 8)} · {new Date(order.created_at).toLocaleString("en-IN")}</p></div>
-              <p className="font-medium">₹{order.total}</p>
+              <div className="text-right">
+                <p className="font-medium">₹{order.total}</p>
+                {order.discount_amount > 0 && (
+                  <p className="mt-1 text-xs text-primary">
+                    -₹{order.discount_amount} {order.coupon_code ?? (order.is_fifth_item_reward_used ? "5th-item reward" : "discount")}
+                  </p>
+                )}
+              </div>
             </div>
             <div className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
               <div><p><span className="text-muted-foreground">Phone:</span> {order.phone}</p><p className="mt-1"><span className="text-muted-foreground">Email:</span> {order.email || "Not provided"}</p><p className="mt-1"><span className="text-muted-foreground">Payment:</span> {order.payment_method.toUpperCase()}</p></div>
