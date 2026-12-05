@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { LogOut } from "lucide-react";
 import { getCatalog, getOrders, getUserAddresses, requireUser } from "@/lib/data";
 import { signOut } from "@/app/actions/auth";
@@ -14,13 +15,13 @@ export const metadata = { title: "My account" };
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   const viewer = await requireUser("/account");
   const { notice } = await searchParams;
-  const [orders, addresses, deliveryLocations] = viewer.demo
-    ? [[], [], []] as [Order[], UserAddress[], string[]]
-    : await Promise.all([
-      getOrders(false),
-      getUserAddresses(),
-      getCatalog().then(({ settings }) => settings.delivery_locations),
-    ]);
+  const [orders, addresses, catalog] = await Promise.all([
+    viewer.demo ? Promise.resolve([] as Order[]) : getOrders(false),
+    viewer.demo ? Promise.resolve([] as UserAddress[]) : getUserAddresses(),
+    getCatalog(),
+  ]);
+  const deliveryLocations = catalog.settings.delivery_locations;
+  const productsById = new Map(catalog.products.map((product) => [product.id, product]));
   const displayName = viewer.name?.trim() || orders[0]?.customer_name.trim() || "";
   const emailName = viewer.email.split("@", 1)[0] || "there";
 
@@ -72,26 +73,48 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
       {orders.length ? (
         <div className="mt-5 divide-y divide-border border-y border-border bg-white">
-          {orders.map((order) => (
-            <Link
-              key={order.id}
-              href={`/account/orders/${order.id}`}
-              className="group flex min-w-0 items-center justify-between gap-4 px-2 py-5 transition-colors hover:bg-[#fbf9f6] sm:px-4"
-            >
-              <div className="min-w-0">
-                <p className="truncate font-medium">Order #{order.id.slice(0, 8)}</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {new Date(order.created_at).toLocaleDateString("en-IN")}
-                </p>
-              </div>
-              <div className="shrink-0 text-right">
-                <p className="font-medium">₹{order.total}</p>
-                <p className="mt-1 inline-flex rounded-full bg-[#f4efe8] px-2.5 py-1 text-xs text-muted-foreground">
-                  {statusLabel(order.status)}
-                </p>
-              </div>
-            </Link>
-          ))}
+          {orders.map((order) => {
+            const firstItem = order.order_items[0];
+            const product = firstItem?.product_id ? productsById.get(firstItem.product_id) : undefined;
+            return (
+              <Link
+                key={order.id}
+                href={`/account/orders/${order.id}`}
+                className="group flex min-w-0 items-center justify-between gap-4 px-2 py-5 transition-colors hover:bg-[#fbf9f6] sm:px-4"
+              >
+                <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+                  {firstItem && (
+                    <div className="relative h-16 w-12 shrink-0 overflow-hidden bg-[#f4efe8]">
+                      {product?.images[0]
+                        ? <Image src={product.images[0]} alt="" fill unoptimized sizes="48px" className="object-cover" />
+                        : <span className="flex h-full items-center justify-center px-1 text-center text-[9px] text-muted-foreground">No image</span>}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">Order #{order.id.slice(0, 8)}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {new Date(order.created_at).toLocaleDateString("en-IN")}
+                    </p>
+                    {firstItem && (
+                      <div className="mt-2">
+                        <p className="truncate text-sm">{firstItem.product_name}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          Quantity {firstItem.quantity}
+                          {order.order_items.length > 1 && ` · +${order.order_items.length - 1} more item${order.order_items.length === 2 ? "" : "s"}`}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className="font-medium">₹{order.total}</p>
+                  <p className="mt-1 inline-flex rounded-full bg-[#f4efe8] px-2.5 py-1 text-xs text-muted-foreground">
+                    {statusLabel(order.status)}
+                  </p>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       ) : (
         <div className="mt-5 border border-border bg-white px-5 py-8 sm:px-8">
