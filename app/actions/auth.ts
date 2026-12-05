@@ -6,13 +6,13 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { serverClient } from "@/lib/supabase/server";
 import { isDemo } from "@/lib/supabase/config";
-import { safeNext } from "@/lib/validation";
+import { emailAddressSchema, safeNext } from "@/lib/validation";
 
-const credentials = z.object({ email: z.string().email().max(254), password: z.string().min(8).max(128) });
+const credentials = z.object({ email: emailAddressSchema, password: z.string().min(8).max(128) });
 const displayName = z.string().trim().min(2).max(80);
 
 export async function sendPasswordReset(input: unknown): Promise<{ error: string } | { message: string }> {
-  const parsed = z.object({ email: z.string().email().max(254) }).safeParse(input);
+  const parsed = z.object({ email: emailAddressSchema }).safeParse(input);
   if (!parsed.success) return { error: "Enter a valid email address." };
   if (isDemo) return { error: "Password reset is available after connecting Supabase." };
   const site = process.env.NEXT_PUBLIC_SITE_URL;
@@ -38,7 +38,11 @@ export async function updatePassword(input: unknown): Promise<{ error: string } 
 
 export async function authenticate(input: { email: string; password: string; full_name?: string; signup: boolean; next: string }): Promise<{ error: string } | { message: string } | void> {
   const parsed = credentials.safeParse(input);
-  if (!parsed.success) return { error: "Enter a valid email and a password of at least 8 characters." };
+  if (!parsed.success) {
+    const email = emailAddressSchema.safeParse(input.email);
+    if (!email.success) return { error: email.error.issues[0].message };
+    return { error: "Password must be between 8 and 128 characters." };
+  }
   if (isDemo) return { error: "Authentication is not connected. Use the demo preview below, or configure Supabase." };
   const db = await serverClient(true);
   if (input.signup) {

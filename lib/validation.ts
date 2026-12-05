@@ -32,13 +32,15 @@ const deliveryLocationsSchema = z.preprocess(
     .refine((locations) => new Set(locations).size === locations.length, "Remove duplicate delivery locations."),
 );
 
+export const emailAddressSchema = z.string()
+  .trim()
+  .email("Enter a valid email address.")
+  .max(254, "Email addresses must be at most 254 characters.");
+
 export const checkoutSchema = z.object({
   customer_name: z.string().trim().min(2, "Enter your full name.").max(100),
   phone: z.string().trim().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number."),
-  email: z.union([
-    z.string().trim().email("Enter a valid email address.").max(254, "Email addresses must be at most 254 characters."),
-    z.literal(""),
-  ]).default(""),
+  email: z.union([emailAddressSchema, z.literal("")]).default(""),
   address: z.string().trim().min(5, "Enter your street address.").max(300),
   address_id: z.preprocess((value) => value === "" ? undefined : value, z.string().uuid().optional()),
   save_address: z.preprocess((value) => value === true || value === "on" || value === "true", z.boolean()),
@@ -57,10 +59,7 @@ export const addressInputSchema = z.object({
   id: z.preprocess((value) => value === "" ? undefined : value, z.string().uuid().optional()),
   label: z.enum(["Home", "Work", "Other"]).default("Home"),
   full_name: z.string().trim().min(2, "Enter your full name.").max(100),
-  email: z.union([
-    z.string().trim().email("Enter a valid email address.").max(254, "Email addresses must be at most 254 characters."),
-    z.literal(""),
-  ]).default(""),
+  email: z.union([emailAddressSchema, z.literal("")]).default(""),
   phone: z.string().trim().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number."),
   address_line1: z.string().trim().min(2).max(80),
   address_line2: z.string().trim().max(80).optional().default(""),

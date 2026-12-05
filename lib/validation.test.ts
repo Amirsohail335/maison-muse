@@ -4,6 +4,7 @@ import {
   addressMatchesDeliveryLocation,
   checkoutSchema,
   couponInputSchema,
+  emailAddressSchema,
   formatAddressSnapshot,
   isDeliveryLocationAvailable,
   settingsInputSchema,
@@ -31,6 +32,14 @@ const settingsInput = {
   low_stock_threshold: 5,
   delivery_locations: "Yelahanka | Bengaluru | Karnataka | 560064\nWhitefield | Bengaluru | Karnataka | 560066",
 };
+
+describe("email validation", () => {
+  it("trims valid email addresses and rejects malformed or overlong values", () => {
+    expect(emailAddressSchema.parse(" customer@example.com ")).toBe("customer@example.com");
+    expect(emailAddressSchema.safeParse("customer@").success).toBe(false);
+    expect(emailAddressSchema.safeParse(`${"a".repeat(250)}@example.com`).success).toBe(false);
+  });
+});
 
 describe("delivery validation", () => {
   it("accepts Indian mobile numbers and a configured delivery location", () => {
