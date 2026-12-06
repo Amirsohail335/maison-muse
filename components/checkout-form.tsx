@@ -42,7 +42,6 @@ export function CheckoutForm({ products, settings, userId, initialAddresses }: {
   const [selectedAddressId, setSelectedAddressId] = useState(
     () => preferredAddress?.id ?? "",
   );
-  const [checkoutEmail, setCheckoutEmail] = useState(() => preferredAddress?.email ?? "");
   const [draftAddress, setDraftAddress] = useState<AddressDraft>({
     label: "Home",
     full_name: "",
@@ -96,7 +95,6 @@ export function CheckoutForm({ products, settings, userId, initialAddresses }: {
       address,
     ]));
     setSelectedAddressId(address.id);
-    setCheckoutEmail(address.email ?? "");
     setAddressFormOpen(false);
   }
 
@@ -117,7 +115,6 @@ export function CheckoutForm({ products, settings, userId, initialAddresses }: {
       if (selectedAddressId === address.id) {
         const nextAddress = remainingAddresses.find((item) => item.is_default) ?? remainingAddresses[0];
         setSelectedAddressId(nextAddress?.id ?? "");
-        setCheckoutEmail(nextAddress?.email ?? "");
       }
       setAddressToRemove(null);
     } catch {
@@ -160,13 +157,14 @@ export function CheckoutForm({ products, settings, userId, initialAddresses }: {
       form.set("address", formatAddressSnapshot(selectedAddress));
       form.set("address_id", selectedAddress.id);
       form.set("delivery_location", selectedAddress.delivery_location ?? "");
-      form.set("email", checkoutEmail);
+      form.set("email", selectedAddress.email ?? "");
       form.set("save_address", "false");
     } else {
       form.delete("address_id");
       form.set("customer_name", draftAddress.full_name);
       form.set("phone", draftAddress.phone);
       form.set("address", formatAddressSnapshot(draftAddress));
+      form.set("email", draftAddress.email);
     }
     const activeRequestId = requestId || sessionStorage.getItem("maison-order-request") || crypto.randomUUID();
     setRequestId(activeRequestId);
@@ -224,10 +222,7 @@ export function CheckoutForm({ products, settings, userId, initialAddresses }: {
                       name="saved_address_selector"
                       value={address.id}
                       checked={selectedAddressId === address.id}
-                      onChange={() => {
-                        setSelectedAddressId(address.id);
-                        setCheckoutEmail(address.email ?? "");
-                      }}
+                      onChange={() => setSelectedAddressId(address.id)}
                       className="mt-1 h-4 w-4 accent-[#2C2520]"
                     />
                     <span className="min-w-0 flex-1">
@@ -289,21 +284,6 @@ export function CheckoutForm({ products, settings, userId, initialAddresses }: {
             <p className="mb-4 text-sm text-muted-foreground">Add your first delivery address. It will be saved as your default.</p>
             <AddressForm mode="inline" deliveryLocations={settings.delivery_locations} onDraftChange={setDraftAddress} />
           </section>
-        )}
-
-        {addresses.length > 0 && (
-          <div className="mt-6 grid gap-5 sm:grid-cols-2">
-            <label className="block text-sm">
-              Email address (optional)
-              <Input
-                name="email"
-                type="email"
-                autoComplete="email"
-                value={checkoutEmail}
-                onChange={(event) => setCheckoutEmail(event.target.value)}
-              />
-            </label>
-          </div>
         )}
 
         <h2 className="mt-10 font-serif text-3xl">Payment</h2>
