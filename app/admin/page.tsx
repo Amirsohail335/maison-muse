@@ -4,6 +4,7 @@ import { AdminOrders } from "@/components/admin-orders";
 import { AdminCoupons } from "@/components/admin-coupons";
 import { AdminProducts } from "@/components/admin-products";
 import { AdminSettings } from "@/components/admin-settings";
+import { storeConfig } from "@/lib/store-config";
 
 export const metadata = { title: "Admin" };
 
@@ -26,7 +27,7 @@ export default async function AdminPage() {
         <div className="border border-border bg-white p-5"><p className="text-sm text-muted-foreground">Low stock</p><p className="mt-2 font-serif text-3xl">{lowStock.length}</p><p className="mt-1 text-xs text-muted-foreground">{lowStock.slice(0, 3).map((product) => product.name).join(", ") || "All stocked"}</p></div>
       </div>
       <div className="mt-10 grid gap-12 xl:grid-cols-[minmax(0,1.3fr)_minmax(320px,.7fr)]">
-        <AdminOrders orders={orders} />
+        <AdminOrders orders={orders} seller={storeConfig} />
         <AdminSettings settings={settings} />
       </div>
       <div className="mt-14 border-t border-border pt-12">

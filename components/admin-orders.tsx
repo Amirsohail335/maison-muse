@@ -4,15 +4,33 @@ import { useState } from "react";
 import { changeOrderStatus, paymentProofUrl } from "@/app/actions/admin";
 import { statusLabel } from "@/lib/commerce";
 import type { Order } from "@/lib/models";
+import type { StoreInvoiceConfig } from "@/lib/store-config";
 import { Button } from "@/components/ui/button";
+import { OrderInvoicePrintModal } from "@/components/admin/OrderInvoicePrintModal";
 
 const statuses = ["pending", "pending_verification", "confirmed", "shipped", "delivered", "cancelled"] as const;
 
-export function AdminOrders({ orders }: { orders: Order[] }) {
+export function AdminOrders({ orders, seller }: { orders: Order[]; seller: StoreInvoiceConfig }) {
   const [values, setValues] = useState<Record<string, string>>({});
   const [messages, setMessages] = useState<Record<string, string>>({});
   const [proofs, setProofs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
+  const [selectedOrderIds, setSelectedOrderIds] = useState<Set<string>>(() => new Set());
+  const selectedOrders = orders.filter((order) => selectedOrderIds.has(order.id));
+  const allOrdersSelected = orders.length > 0 && orders.every((order) => selectedOrderIds.has(order.id));
+
+  function toggleOrderSelection(orderId: string, selected: boolean) {
+    setSelectedOrderIds((current) => {
+      const next = new Set(current);
+      if (selected) next.add(orderId);
+      else next.delete(orderId);
+      return next;
+    });
+  }
+
+  function toggleAllOrders() {
+    setSelectedOrderIds(allOrdersSelected ? new Set() : new Set(orders.map((order) => order.id)));
+  }
 
   async function update(order: Order) {
     const status = values[order.id] ?? order.status;
@@ -41,12 +59,40 @@ export function AdminOrders({ orders }: { orders: Order[] }) {
 
   return (
     <section>
-      <h2 className="font-serif text-3xl">Orders ({orders.length})</h2>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className="font-serif text-3xl">Orders ({orders.length})</h2>
+        {!!orders.length && (
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="inline-flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={allOrdersSelected} onChange={toggleAllOrders} />
+              Select all
+            </label>
+            {selectedOrders.length > 1 && (
+              <OrderInvoicePrintModal
+                orders={selectedOrders}
+                seller={seller}
+                triggerLabel={`Print Invoices (${selectedOrders.length})`}
+              />
+            )}
+          </div>
+        )}
+      </div>
       <div className="mt-5 divide-y divide-border border-y border-border">
         {orders.map((order) => (
           <article key={order.id} className="py-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
-              <div><p className="font-medium">{order.customer_name}</p><p className="mt-1 text-sm text-muted-foreground">#{order.id.slice(0, 8)} · {new Date(order.created_at).toLocaleString("en-IN")}</p></div>
+              <div className="flex items-start gap-3">
+                <label className="mt-1 inline-flex items-center gap-2 text-xs text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    checked={selectedOrderIds.has(order.id)}
+                    onChange={(event) => toggleOrderSelection(order.id, event.target.checked)}
+                    aria-label={`Select order ${order.id}`}
+                  />
+                  <span>Select</span>
+                </label>
+                <div><p className="font-medium">{order.customer_name}</p><p className="mt-1 text-sm text-muted-foreground">#{order.id.slice(0, 8)} · {new Date(order.created_at).toLocaleString("en-IN")}</p></div>
+              </div>
               <div className="text-right">
                 <p className="font-medium">₹{order.total}</p>
                 {order.discount_amount > 0 && (
@@ -67,6 +113,7 @@ export function AdminOrders({ orders }: { orders: Order[] }) {
               </select>
               <Button size="sm" variant="outline" disabled={busy === order.id} onClick={() => update(order)}>{busy === order.id ? "Updating…" : "Update status"}</Button>
               {order.payment_screenshot && <Button size="sm" variant="outline" onClick={() => viewProof(order)}>View payment proof</Button>}
+              <OrderInvoicePrintModal orders={[order]} seller={seller} />
               {proofs[order.id] && <a className="text-sm underline" href={proofs[order.id]} target="_blank" rel="noreferrer">Open signed proof</a>}
             </div>
             {messages[order.id] && <p role="status" className="mt-3 text-sm">{messages[order.id]}</p>}

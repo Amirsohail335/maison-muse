@@ -4,6 +4,8 @@ import Link from "next/link";
 import { getCatalog, getOrders, requireUser } from "@/lib/data";
 import { statusLabel, whatsappUrl } from "@/lib/commerce";
 import { CancelOrderButton } from "@/components/cancel-order-button";
+import { OrderInvoicePrintModal } from "@/components/admin/OrderInvoicePrintModal";
+import { storeConfig } from "@/lib/store-config";
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser("/account");
@@ -18,6 +20,11 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Order status</p>
       <h1 className="mt-2 font-serif text-4xl">{statusLabel(order.status)}</h1>
       <p className="mt-3 text-sm text-muted-foreground">Order #{order.id.slice(0, 8)} · {new Date(order.created_at).toLocaleDateString("en-IN")}</p>
+      {order.status === "delivered" && (
+        <div className="mt-4">
+          <OrderInvoicePrintModal orders={[order]} seller={storeConfig} triggerLabel="Download Invoice" />
+        </div>
+      )}
       <div className="mt-8 divide-y divide-border border-y border-border">
         {order.order_items.map((item) => {
           const product = item.product_id ? productsById.get(item.product_id) : undefined;
